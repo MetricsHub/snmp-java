@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
@@ -51,8 +52,27 @@ public final class OfflineSnmpClient implements ISnmpClient {
 		}
 	}
 
-	// Maps the OIDs to their corresponding SnmpValue (type + value).
-	private final NavigableMap<String, SnmpValue> oidValues = new TreeMap<>();
+	/**
+	 * Compares OIDs arc by arc, numerically: {@code 1.2} &lt; {@code 1.2.1} &lt; {@code 1.10}.
+	 * Numeric arcs compare by length first, then by digits, which avoids parsing arcs larger than an int.
+	 */
+	static final Comparator<String> OID_COMPARATOR = (a, b) -> {
+		final String[] x = a.split("\\.");
+		final String[] y = b.split("\\.");
+		for (int i = 0; i < Math.min(x.length, y.length); i++) {
+			int c = Integer.compare(x[i].length(), y[i].length());
+			if (c == 0) {
+				c = x[i].compareTo(y[i]);
+			}
+			if (c != 0) {
+				return c;
+			}
+		}
+		return Integer.compare(x.length, y.length);
+	};
+
+	// Maps the OIDs, in OID order, to their corresponding SnmpValue (type + value).
+	private final NavigableMap<String, SnmpValue> oidValues = new TreeMap<>(OID_COMPARATOR);
 
 
 	/**

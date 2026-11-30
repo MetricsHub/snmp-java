@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -203,5 +204,33 @@ class OfflineSnmpClientTest {
 		assertEquals("123", row2.get(0));
 		assertEquals("second", row2.get(1));
 		assertEquals("2", row2.get(2));
+	}
+
+	@Test
+	void testOidOrderIsNumeric() throws IOException {
+		final Path dir = Files.createTempDirectory("snmpOidOrder");
+		final Path file = dir.resolve("order.walk");
+		// Column 2 has 3 rows, column 10 only 1: string order would put column 10 first.
+		final String dump =
+				"1.3.6.1.4.1.9.1.10.2\tASN_OCTET_STR\tfw\n" +
+						"1.3.6.1.4.1.9.1.2.1\tASN_OCTET_STR\ta\n" +
+						"1.3.6.1.4.1.9.1.2.2\tASN_OCTET_STR\tb\n" +
+						"1.3.6.1.4.1.9.1.2.10\tASN_OCTET_STR\tc\n";
+		Files.write(file, dump.getBytes(StandardCharsets.UTF_8));
+		final OfflineSnmpClient c = new OfflineSnmpClient(dir);
+		Files.delete(file);
+		Files.delete(dir);
+
+		assertTrue(c.getNext("1.3.6.1.4.1.9.1").startsWith("1.3.6.1.4.1.9.1.2.1\t"));
+		assertTrue(c.getNext("1.3.6.1.4.1.9.1.2.2").startsWith("1.3.6.1.4.1.9.1.2.10\t"));
+		assertTrue(c.getNext("1.3.6.1.4.1.9.1.2.10").startsWith("1.3.6.1.4.1.9.1.10.2\t"));
+
+		final List<List<String>> rows = c.table("1.3.6.1.4.1.9.1", new String[] { "ID", "2", "10" });
+		assertEquals(3, rows.size());
+		assertEquals(Arrays.asList("1", "a", ""), rows.get(0));
+		assertEquals(Arrays.asList("2", "b", "fw"), rows.get(1));
+		assertEquals(Arrays.asList("10", "c", ""), rows.get(2));
+
+		assertTrue(c.walk("1.3.6.1.4.1.9.1").startsWith("1.3.6.1.4.1.9.1.2.1\t"));
 	}
 }
