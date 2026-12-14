@@ -57,8 +57,8 @@ package uk.co.westhawk.snmp.stack;
  *
  * <p>
  * A Report received in answer to a request (other than a discovery) is
- * not a response: the request fails with a {@link PduException} naming
- * the usmStats counter of the Report.
+ * not a response: the request fails with a {@link PduException}, see
+ * {@link SnmpContextv3Basis#processIncomingResponse}.
  * </p>
  *
  * @since 4_14
