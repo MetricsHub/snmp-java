@@ -932,7 +932,14 @@ public abstract class SnmpContextv3Basis extends AbstractSnmpContext
                     }
                 }
 
-                if (pdu != null) {
+                if (pdu != null && !pdu.answered && pduSeq != null
+                        && pduSeq.getRespType() == AsnObject.GET_RPRT_MSG && !(pdu instanceof DiscoveryPdu)) {
+                    // A Report (usmStats counter) answers a request the agent dropped: it is an error, not a value.
+                    // Only the discovery expects a Report.
+                    pdu.setErrorStatus(AsnObject.SNMP_ERR_DECODING_EXC,
+                            new PduException("Report received" + rpdu.getUsmStats(pduSeq)));
+                    pdu.fillin(null);
+                } else if (pdu != null) {
                     pdu.fillin(pduSeq);
                 } else {
                     if (AsnObject.debug > 6) {

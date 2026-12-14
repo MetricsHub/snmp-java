@@ -373,7 +373,7 @@ class AsnDecoderv3 extends AsnDecoderBase implements usmStatsConstants {
 	 * Sometimes when an error occurs the usmStats is sent in the varbind
 	 * list.
 	 */
-	private String getUsmStats(AsnPduSequence pduSeq) {
+	String getUsmStats(AsnPduSequence pduSeq) {
 		String msg = "";
 		AsnSequence varBind = (AsnSequence) pduSeq.getObj(3);
 		int size = varBind.getObjCount();
