@@ -873,6 +873,9 @@ public abstract class SnmpContextv3Basis extends AbstractSnmpContext
 
     /**
      * Processes an incoming SNMP v3 response.
+     * A Report answering a request other than a discovery is not filled in:
+     * the request fails with a {@link PduException} that names the usmStats
+     * counter of the Report, when the Report has one.
      */
     protected void processIncomingResponse(ByteArrayInputStream in)
             throws DecodingException, IOException {
@@ -932,7 +935,14 @@ public abstract class SnmpContextv3Basis extends AbstractSnmpContext
                     }
                 }
 
-                if (pdu != null) {
+                if (pdu != null && !pdu.answered && pduSeq != null && pduSeq.isCorrect
+                        && pduSeq.getRespType() == AsnObject.GET_RPRT_MSG && !(pdu instanceof DiscoveryPdu)) {
+                    // A Report (usmStats counter) answers a request the agent dropped: it is an error, not a value.
+                    // Only the discovery expects a Report.
+                    pdu.setErrorStatus(AsnObject.SNMP_ERR_DECODING_EXC,
+                            new PduException("Report received" + rpdu.getUsmStats(pduSeq)));
+                    pdu.fillin(null);
+                } else if (pdu != null) {
                     pdu.fillin(pduSeq);
                 } else {
                     if (AsnObject.debug > 6) {

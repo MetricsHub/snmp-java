@@ -56,10 +56,9 @@ package uk.co.westhawk.snmp.stack;
  * authoritative engine.
  *
  * <p>
- * Reports are not used (as far as we know) in normal
- * manager - agent (authoritative - non authoritative) communication.
- * Hence the reason why this stack does not support them in any other
- * way.
+ * A Report received in answer to a request (other than a discovery) is
+ * not a response: the request fails with a {@link PduException}, see
+ * {@link SnmpContextv3Basis#processIncomingResponse}.
  * </p>
  *
  * @since 4_14
